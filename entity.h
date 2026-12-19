@@ -12,8 +12,7 @@ Entity spawn_new(int pos_x, int pos_y, AI_TYPE type) {
         .moveable = moveable,
         .cords = (CORDS) {.x=pos_x, .y=pos_y},
         .state = AI_STANDING,
-        .type = type,
-        .move_timer = STANDART_ENTITY_MOVE_TIMER
+        .type = type
     };
 
     return new_entity;
