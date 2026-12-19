@@ -158,7 +158,7 @@ void save_log(char * log_text) {
     logfile = NULL;
 }
 
-int check_avaliable_levels(int *maps_count, char ***maps) {
+int check_avaliable_levels(char *path_to_maps, int *maps_count, char ***maps) {
     if (!maps || !maps_count) return 1;
 
     // 1. Очищаем старый массив (*maps), если он уже был выделен
@@ -169,7 +169,7 @@ int check_avaliable_levels(int *maps_count, char ***maps) {
     }
 
     WIN32_FIND_DATA findFileData;
-    HANDLE hFind = FindFirstFile("maps\\*.*", &findFileData);
+    HANDLE hFind = FindFirstFile(path_to_maps, &findFileData);
 
     if (hFind == INVALID_HANDLE_VALUE) {
         printf("[!] Cannot open folder (%lu).\n", GetLastError());
