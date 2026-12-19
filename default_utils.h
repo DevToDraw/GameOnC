@@ -7,8 +7,9 @@
 #define MAX_MAP_NAME_LENGTH 64
 
 #define MAX_HEALTH 100
-#define STANDART_ENTITY_MOVE_TIMER 300 // ms
+#define STANDART_ENTITY_MOVE_TIMER 210 // ms
 #define MAX_ENTITY_COUNT 255
+ULONGLONG last_entity_move;
 
 #define PLAYER_SYMBOL '*'
 #define ENEMY_SYMBOL 'E'
@@ -26,8 +27,15 @@ typedef struct { // Класс игрока
 } Player;
 
 enum _OPTION_ { // Функции меню
-    START,
-    EXIT
+    START = 0,
+    CHOOSE_LEVEL = 1,
+    EXIT = 2
+};
+
+char _OPTIONS_[3][32] = {
+    "START",
+    "CHOOSE LEVEL",
+    "EXIT"
 };
 
 typedef enum {
@@ -79,7 +87,6 @@ typedef struct { // Класс любого существа (NPC)
     CORDS dict;
     AI_STATE state;
     AI_TYPE type;
-    double move_timer;
 } Entity;
 
 // #################################
