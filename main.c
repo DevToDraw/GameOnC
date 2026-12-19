@@ -14,6 +14,8 @@ int MAPS_COUNT = 0;
 char **MAPS = NULL; // Массив доступных карт
 char* choosen_map = NULL; // Выбранная для игры карта
 
+int story_mode = 0;
+
 // Макрос превращает обращение MAP(y, x) в работу с одномерным массивом
 #define MAP(y, x) LOADED_MAP[(y) * MAX_MAP_SIZE_X + (x)]
 
@@ -109,7 +111,7 @@ void menu_draw(enum _OPTION_ option) {
 void available_levels_menu() {
     int index = 0;
     int al_showing = 1;
-    check_avaliable_levels(&MAPS_COUNT, &MAPS);
+    check_avaliable_levels("maps\\*.*", &MAPS_COUNT, &MAPS);
     clear_screen();
     available_levels_draw(index);
     while (al_showing) {
@@ -209,7 +211,12 @@ void game() {
         Sleep(16);
     }
 
-    choosen_map = NULL;
+    if (!story_mode)
+        clean_memory(choosen_map);
+}
+
+int start_story() {
+
 }
 
 int menu() {
@@ -241,9 +248,13 @@ int menu() {
             case ENTER: {
                 switch (option) {
                     case START: {
+                        story_mode = 1;
+                        start_game = 1;
+                        in_menu = 0;
                         break;
                     }
                     case CHOOSE_LEVEL: {
+                        story_mode = 0;
                         available_levels_menu(); // Выбор карты
                         if (choosen_map != NULL) {
                             start_game = 1;
@@ -285,11 +296,27 @@ int main() {
             if (LOADED_MAP != NULL) {
                 clean_memory(LOADED_MAP);
             }
-            char path_to_map[MAX_MAP_NAME_LENGTH+32] = "maps/";
-            strcat(path_to_map, choosen_map);
-            LOADED_MAP = read_map(path_to_map, &MAX_MAP_SIZE_X, &MAX_MAP_SIZE_Y, &player, &entities, &entity_count);
-            if (LOADED_MAP)
-                game(); // Функция, в которой логика игры
+            if (!story_mode) {
+                char path_to_map[MAX_MAP_NAME_LENGTH+32] = "maps\\";
+                strcat(path_to_map, choosen_map);
+                LOADED_MAP = read_map(path_to_map, &MAX_MAP_SIZE_X, &MAX_MAP_SIZE_Y, &player, &entities, &entity_count);
+                if (LOADED_MAP)
+                    game(); // Функция, в которой логика игры
+                clean_memory(LOADED_MAP);
+            } else {
+                char *path_to_map = NULL;
+                check_avaliable_levels("levels\\*.*", &MAPS_COUNT, &MAPS);
+                for (int i = 0; i < MAPS_COUNT; i++) {
+                    path_to_map = malloc(MAX_MAP_NAME_LENGTH);
+                    snprintf(path_to_map, MAX_MAP_NAME_LENGTH, "levels\\%d.txt", i+1);
+                    LOADED_MAP = read_map(path_to_map, &MAX_MAP_SIZE_X, &MAX_MAP_SIZE_Y, &player, &entities, &entity_count);
+                    if (LOADED_MAP)
+                        game();
+                    clean_memory(path_to_map);
+                    clean_memory(LOADED_MAP);
+                }
+            }
+            
             gaming = 0;
 
             clean_memory(LOADED_MAP);
