@@ -24,10 +24,11 @@ char* read_map(const char *filename, int *map_x, int *map_y, Player *player, Ent
     *map_x = 0;
     *map_y = 0;
 
-    char buffer[256];
+    char buffer[1024];
     FILE *map_file = fopen(filename, "r");
     if (!map_file) {
         printf("[!] Cannot read the map(%s)\n", filename);
+        clean_memory(entities);
         return NULL;
     }
 
