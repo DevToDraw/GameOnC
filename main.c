@@ -22,9 +22,6 @@ int entity_count = 0;
 
 Player player = {MAX_HEALTH, {0, 0}};
 
-static ULONGLONG last_npc_move = 0;
-const ULONGLONG NPC_MOVE_DELAY = 500; // Задержка в миллисекундах (0.5 секунды)
-
 void map_draw() {
     // Буфер под все символы карты + переносы строк '\n' + символ конца строки '\0'
     char buffer[MAX_MAP_SIZE_Y * (MAX_MAP_SIZE_X + 1) + 1];
@@ -88,14 +85,25 @@ void available_levels_draw(int current_map) {
 }
 
 void menu_draw(enum _OPTION_ option) {
-    switch (option) {
-        case START:
-            draw("START<-\nEXIT  \n", 1);
-            break;
-        case EXIT:
-            draw("START  \nEXIT<-\n", 1);
-            break;
+    // Добавляем запас +4 байта на каждую карту для "<-", пробелов и '\n'
+    int options_count = sizeof(_OPTIONS_)/sizeof(_OPTIONS_[0]);
+    char out[sizeof(_OPTIONS_)*options_count];
+    out[0] = '\0'; // Обязательно инициализируем пустую строку
+    size_t offset = 0;
+
+    for (int i = 0; i < options_count; i++) {
+        const char *suffix = (i == option) ? "<-\n" : "  \n";
+
+        // Записываем сразу в out со сдвигом offset, контролируя остаток места
+        if (offset < sizeof(out)) {
+            int written = snprintf(out + offset, sizeof(out) - offset, "%s%s", _OPTIONS_[i], suffix);
+            if (written > 0) {
+                offset += (size_t)written;
+            }
+        }
     }
+
+    draw(out, 1);
 }
 
 void available_levels_menu() {
@@ -181,7 +189,7 @@ void player_move(Keys direction) {
 void game() {
     int gaming = 1;
     clear_screen();
-    last_npc_move = GetTickCount();
+    last_entity_move = GetTickCount();
     while (gaming) {
         map_draw();
         Keys key = get_key();
@@ -193,9 +201,9 @@ void game() {
                 player_move(key);
         }
         ULONGLONG now = GetTickCount();
-        if (now - last_npc_move >= NPC_MOVE_DELAY) {
+        if (now - last_entity_move >= STANDART_ENTITY_MOVE_TIMER) {
             update_entity(entities, entity_count, LOADED_MAP);
-            last_npc_move = now;
+            last_entity_move = now;
         }
 
         Sleep(16);
@@ -214,34 +222,44 @@ int menu() {
     while (in_menu) {
         key = get_key();
         switch (key) {
-            case DOWN: case UP:
-                {
-                    switch (option) {
-                    case START:
-                        option = EXIT;
-                        menu_draw(option); // Чтобы лишний раз не отрисовывать меню. Всё равно ничего не происходит
+            case UP: {
+                if (option-1 >= 0)
+                    option--;
+                else
+                    option = EXIT;
+                menu_draw(option);
+                break;
+            }
+            case DOWN: {
+                if (option+1 <= EXIT)
+                    option++;
+                else
+                    option = START;
+                menu_draw(option);
+                break;
+            }
+            case ENTER: {
+                switch (option) {
+                    case START: {
                         break;
+                    }
+                    case CHOOSE_LEVEL: {
+                        available_levels_menu(); // Выбор карты
+                        if (choosen_map != NULL) {
+                            start_game = 1;
+                            in_menu = 0;
+                        } else {
+                            clear_screen();
+                            menu_draw(option);
+                        }
+                        break;
+                    }
                     case EXIT:
-                        option = START;
-                        menu_draw(option);
-                        break;
-                    }
-                };
-                break;
-            case ENTER:
-                if (option == START) {
-                    available_levels_menu(); // Выбор карты
-                    if (choosen_map != NULL) {
-                        start_game = 1;
                         in_menu = 0;
-                    } else {
-                        clear_screen();
-                        menu_draw(option);
-                    }
+                        break;                 
                 }
-                else if (option == EXIT)
-                    in_menu = 0;
                 break;
+            }
             case EXIT_KEY:
                 in_menu = 0;
                 break;
@@ -270,10 +288,6 @@ int main() {
             char path_to_map[MAX_MAP_NAME_LENGTH+32] = "maps/";
             strcat(path_to_map, choosen_map);
             LOADED_MAP = read_map(path_to_map, &MAX_MAP_SIZE_X, &MAX_MAP_SIZE_Y, &player, &entities, &entity_count);
-            FILE * log = fopen("LOG.txt", "w");
-            fprintf(log, "(%i, %i)", entities[0].cords.x, entities[0].cords.y);
-            fclose(log);
-            log = 0;
             if (LOADED_MAP)
                 game(); // Функция, в которой логика игры
             gaming = 0;
